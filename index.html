@@ -232,6 +232,22 @@ h2.mini:before{content:"";width:6px;height:22px;background:linear-gradient(var(-
 .wa .wlogo{width:36px;height:36px;flex:none}
 .wa span{flex:1;text-align:center}
 .wa .chev{width:22px;height:22px;flex:none}
+/* Barra fija de acciones (5 dic): ELIGE TU MOTO (fucsia) + WhatsApp (verde), siempre visibles */
+.cta .in{display:flex;gap:10px;align-items:stretch;max-width:760px}
+.cta .pick{flex:0 0 38%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:62px;padding:8px 10px;border-radius:16px;background:linear-gradient(135deg,var(--red),var(--mag));box-shadow:0 0 24px #ff2bd677;color:#fff;font-family:var(--disp);font-weight:900;font-size:21px;line-height:1.02;text-transform:uppercase;letter-spacing:.02em;text-decoration:none;text-align:center}
+.cta .pick:active{transform:scale(.98)}
+.cta .pick .moto{width:34px;height:22px;flex:none}
+.cta .wa{flex:1;min-width:0}
+@media (max-width:560px){
+  .cta{padding-left:10px;padding-right:10px}
+  .cta .in{gap:8px}
+  .cta .pick{font-size:16px;padding:6px 8px;min-height:58px}
+  .cta .pick .moto{display:none}
+  .cta .wa{font-size:16px;gap:8px;padding:6px 10px;min-height:58px}
+  .cta .wa .wlogo{width:26px;height:26px}
+  .cta .wa .chev{display:none}
+  .cta .wa small{font-size:10.5px}
+}
 .soon{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid #16e0ff77;background:rgba(8,10,26,.92);color:#d6d3ee;font-size:14px;line-height:1.35;backdrop-filter:blur(8px)}
 .soon svg{width:26px;height:26px;color:var(--cyan);flex:none}
 .soon b{color:#fff;display:block;font-size:15px}
@@ -683,8 +699,17 @@ const WA_BASE_ES="Hola, vi el catálogo de Master Motosport y quiero informació
 function waLink(text){ const n=DB.cfg.wa||WA_OFICIAL; return `https://wa.me/${n}?text=${encodeURIComponent(text)}`; }
 function cta(text,label,sub){
   const url=waLink(text); $("#cta").hidden=false;
-  $("#ctaIn").innerHTML = `<a class="wa" id="waBtn" href="${url}" target="_blank" rel="noopener">${I("walogo","wlogo")}<span>${esc(label)}${sub?`<small>${esc(sub)}</small>`:""}</span>${I("chev","chev")}</a>`;
+  $("#ctaIn").innerHTML = `<a class="pick" id="pickBtn" href="#/" onclick="return goModelos(event)">${MOTO()}<span>${esc(L().go)}</span></a><a class="wa" id="waBtn" href="${url}" target="_blank" rel="noopener">${I("walogo","wlogo")}<span>${esc(label)}${sub?`<small>${esc(sub)}</small>`:""}</span>${I("chev","chev")}</a>`;
 }
+/* ELIGE TU MOTO: en portada baja al selector de modelos; en otras pantallas vuelve a la portada y abre el selector */
+function goModelos(e){
+  if(e) e.preventDefault();
+  const p=location.hash.replace(/^#\/?/,"");
+  const m=document.getElementById("modelos");
+  if(!p&&m) m.scrollIntoView({behavior:"smooth"}); else {toModelos=true; location.hash="#/";}
+  return false;
+}
+let toModelos=false;
 function foot(home){
   const c=DB.cfg;
   return `<div class="foot">${home&&c.legal?`<div class="legal">${esc(c.legal)}</div>`:""}${c.addr?`<div class="addr">${esc(c.addr)}</div>`:""}${c.hours?`<div class="addr">${esc(c.hours)}</div>`:""}<div>Master Motosport · Miami</div></div>`;
@@ -736,10 +761,6 @@ function home(){
         <p class="ft2-p">${esc(t.ftalt)}</p>
         ${checks(ftServ)}
       </div>`:""}
-      <div class="ctas">
-        <a class="btn pri" href="#modelos" onclick="event.preventDefault();document.getElementById('modelos').scrollIntoView({behavior:'smooth'})">${esc(t.go)}</a>
-        <a class="btn wab" id="waCamp" href="${waLink(t.waBase+".")}" target="_blank" rel="noopener">${I("walogo")}<span>${esc(t.wa)}</span></a>
-      </div>
       ${(REFERIDOS_ACTIVA||ES_PRUEBA)?`<section class="rt${REFERIDOS_ACTIVA?"":" pend"}" aria-label="Ride Together">
         <div class="rt-ico" aria-hidden="true"><svg viewBox="0 0 48 36"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="17" cy="11" r="6"/><path d="M5 32c0-7 5.4-11 12-11s12 4 12 11"/><circle cx="33" cy="12" r="5" opacity=".8"/><path d="M31 21.5c7 0 12 3.6 12 10.5" opacity=".8"/></g></svg></div>
         <div class="rt-body">
@@ -801,7 +822,8 @@ function model(id){
       </div>
     </div>`).join(""):`<div class="empty">${esc(t.nocombos)}</div>`}</div>
   ${foot()}`;
-  const on=document.querySelector(".chip.on"); if(on) on.scrollIntoView({inline:"center",block:"nearest"});
+  // Centra el modelo activo solo en horizontal, sin mover la página hacia abajo (5 dic)
+  const on=document.querySelector(".chip.on"); if(on){const nv=on.parentElement; nv.scrollLeft=on.offsetLeft-(nv.clientWidth-on.offsetWidth)/2;}
   cta(`${t.waBase}. ${t.waModel}: ${m.brand?m.brand+" ":""}${m.name}.`,t.askMine(s.main),t.chat);
 }
 function combo(mid,cid){
@@ -849,9 +871,13 @@ function route(){
   const p=location.hash.replace(/^#\/?/,"").split("/");
   const d=(p[0]==="m"&&p[1])?(p[2]?2:1):0;
   if(d===2) combo(p[1],p[2]); else if(d===1) model(p[1]); else home();
+  const goM=toModelos&&d===0; toModelos=false;
+  const top=()=>{const m=goM&&document.getElementById("modelos"); window.scrollTo({top:m?m.getBoundingClientRect().top+scrollY-8:0,left:0,behavior:"instant"});};
+  top(); requestAnimationFrame(top); // cada pantalla abre desde arriba; «Elige tu moto» abre el selector (5 dic)
   const a=$("#app"); a.classList.remove("screen","backward"); void a.offsetWidth;
   if(depth!==d||d>0){a.classList.add("screen"); if(d<depth) a.classList.add("backward");} depth=d;
 }
+if("scrollRestoration" in history) history.scrollRestoration="manual";
 load().then(()=>{route();addEventListener("hashchange",route)}).catch(e=>{
   console.error(e);
   $("#app").innerHTML=`<div class="err">${esc(L().err)}<br><br><button class="go" style="margin:0 auto" onclick="location.reload()">${esc(L().retry)}</button></div>`;
