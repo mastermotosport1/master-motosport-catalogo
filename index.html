@@ -224,6 +224,9 @@ h2.mini:before{content:"";width:6px;height:22px;background:linear-gradient(var(-
 /* ===== Barra inferior ===== */
 .cta{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,#04030aee 40%)}
 .cta .in{max-width:560px;margin:0 auto}
+/* 12 dic: la franja transparente de la barra no bloquea toques; solo sus botones */
+.cta{pointer-events:none}.cta .in,.cta .in a{pointer-events:auto}
+#app{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .wa{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:10px 16px;border-radius:16px;background:linear-gradient(100deg,#1fb655,#2fe072 45%,#16e0ff 140%);color:#fff;font-family:var(--disp);font-weight:900;font-size:22px;line-height:1.02;text-transform:uppercase;letter-spacing:.02em;text-decoration:none;border:1px solid #b8ffd6;box-shadow:0 0 0 1px #25d36666,0 0 22px #25d36699,0 0 44px #16e0ff44,inset 0 1px 0 #ffffff66;animation:waglow 2.4s ease-in-out infinite}
 .wa:active{transform:scale(.98)}
 .wa small{display:block;font-family:Inter,system-ui,sans-serif;font-weight:600;font-size:12px;letter-spacing:0;text-transform:none;opacity:.92;margin-top:3px}
@@ -530,7 +533,7 @@ const T={
   rtprop:"Propuesta pendiente de aprobación:",rtsee:"Ver condiciones",rtclose:"Cerrar",rtterms:"Condiciones:",
   rtlist:["Amigo nuevo: 10% de descuento en su primer servicio elegible, máximo $15.","Cliente que refiere: $10 de crédito por cada referido que complete y pague su servicio.","Vigencia del crédito: 60 días.","Tope de crédito acumulado: $30 por cliente.","No acumulable con otras promociones."],
   ftsub:"Servicio completo",ftalt:"Nuestra opción de servicio completo, para un mantenimiento de mayor alcance.",oiltag:"El mantenimiento esencial para seguir rodando.",oilsub:"Cambio de aceite Motul + filtro",ftprice:"Precio según tu modelo. Elige tu scooter para verlo o consultarlo.",
-  waAsk:"Agenda ya",waAskMsg:"Quiero consultar el precio.",waBookMsg:"Quiero agendar este combo.",
+  waAsk:"Agenda ya",waAskMsg:"Quiero consultar el precio.",waBookMsg:"Quiero agendar este combo",
   ftbadge:"Producto estrella",flk:"Promo Flash 2027",fla:"Revisión preventiva",flb:"Gratis",flp:"¡Tu moto merece estar al día! Recibe una revisión preventiva GRATIS al adquirir cualquiera de nuestros combos promocionales.",flfine:"Promoción válida con la compra de cualquiera de los combos participantes.",flbtn:"Quiero mi revisión gratis",flmsg:"Quiero mi revisión preventiva gratis (Flash 2027).",fttbd:"Por confirmar: qué incluye Master Full Throttle. No muestro servicios ni precios hasta que los apruebes.",
   go:"Elige tu moto",wa:"Agenda ya",
   f1:"Revisión preventiva gratis",f2:"Combos por modelo",f3:"Reserva fácil por WhatsApp",
@@ -674,8 +677,10 @@ async function load(){
 }
 
 function askWA(m,c){
-  const t=L(); return waLink(`${t.waBase}. ${(c.price!=null||c.promo!=null)?t.waBookMsg:t.waAskMsg} ${t.waModel}: ${m.brand?m.brand+" ":""}${m.name}. ${t.waCombo} ${c.n}: ${c.name}.`);
+  const t=L(); return waLink(`${t.waBase}. ${bookTxt()} ${t.waModel}: ${m.brand?m.brand+" ":""}${m.name}. ${t.waCombo} ${c.n}: ${c.name}.`);
 }
+// Frase exacta que activa GoHighLevel (Marye, 12 dic): ES «Quiero agendar este combo» · EN «I'd like to book this bundle.»
+function bookTxt(){ const b=L().waBookMsg; return /[.!?]$/.test(b)?b:b+"."; }
 function askBtn(m,c,cls=""){
   const t=L(); return `<a class="askwa ${cls}" href="${askWA(m,c)}" target="_blank" rel="noopener">${I("walogo")}<span>${esc(t.waAsk)}</span></a>`;
 }
@@ -796,7 +801,7 @@ function home(){
     </a>`}).join("")}</div>`
   :`<div class="empty">${esc(t.nomodels)}</div>`}
   ${foot(true)}`;
-  cta(t.waBase+".",t.wa,t.waSub);
+  cta(t.waBookMsg,t.wa,t.waSub);
 }
 function model(id){
   const m=DB.models.find(x=>x.id===id); if(!m) return home();
@@ -824,7 +829,7 @@ function model(id){
   ${foot()}`;
   // Centra el modelo activo solo en horizontal, sin mover la página hacia abajo (5 dic)
   const on=document.querySelector(".chip.on"); if(on){const nv=on.parentElement; nv.scrollLeft=on.offsetLeft-(nv.clientWidth-on.offsetWidth)/2;}
-  cta(`${t.waBase}. ${t.waModel}: ${m.brand?m.brand+" ":""}${m.name}.`,t.askMine(s.main),t.chat);
+  cta(`${t.waBase}. ${bookTxt()} ${t.waModel}: ${m.brand?m.brand+" ":""}${m.name}.`,t.askMine(s.main),t.chat);
 }
 function combo(mid,cid){
   const m=DB.models.find(x=>x.id===mid); const c=m&&m.combos.find(x=>x.id===cid); if(!c) return model(mid);
@@ -846,7 +851,7 @@ function combo(mid,cid){
     ${c.cond.length?`<div class="note cond">${I("info")}<div><b>${t.cond}</b><ul>${c.cond.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div>`:""}
     <div class="navb"><a class="pri" href="#/m/${m.id}">${I("chevl")}${esc(t.more(s.main))}</a><a href="#/">${MOTO()}${esc(t.other)}</a></div>
   </section>${foot()}`;
-  cta(`${t.waBase}. ${t.waModel}: ${m.brand?m.brand+" ":""}${m.name}. ${t.waCombo} ${c.n}: ${c.name}.`,t.book,`${c.name} · ${s.main}`);
+  cta(`${t.waBase}. ${bookTxt()} ${t.waModel}: ${m.brand?m.brand+" ":""}${m.name}. ${t.waCombo} ${c.n}: ${c.name}.`,t.book,`${c.name} · ${s.main}`);
 }
 
 /* Tarjeta de combo: toda la tarjeta abre la ficha, salvo los botones */
